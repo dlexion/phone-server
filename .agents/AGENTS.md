@@ -17,7 +17,19 @@ To prevent thermal throttling and ensure 24/7 uptime on an ARM64 Android kernel,
 - **NO Heavy Runtimes:** Prefer lightweight native binaries (Go, Rust, C, Python).
 - **NO Hardcoded Secrets:** Passwords, tokens, and keys must NEVER be written in code or `*.yml` configs.
 
-## 3. Infrastructure as Code (IaC) & Repository Structure
+## 3. SECURITY RULES
+### Forbidden Paths
+You are strictly prohibited from reading, modifying, or accessing the following paths on the host device:
+- `~/.config/rclone/rclone.conf` (Contains highly sensitive cloud provider tokens and encryption passwords)
+- `~/phone-server/.secrets/*` (Contains environment variables with passwords, such as `boot.env` and `vaultwarden.env`)
+- `~/phone-server/.secrets/` (The entire secrets directory)
+
+### Agent Behavior Constraints
+1. **No Snooping:** Never run `cat`, `less`, `view_file`, or `grep` on any of the forbidden paths listed above.
+2. **User Interaction:** If a troubleshooting step absolutely requires knowing the contents of one of those files (e.g., verifying a port number in `boot.env`), you must stop and ask the user to manually verify the non-sensitive parts of the file for you.
+3. **Implicit Secrets:** Treat any file with `.env` in the `.secrets` directory as completely off-limits, even if it is not explicitly listed above.
+
+## 4. Infrastructure as Code (IaC) & Repository Structure
 The system is managed via a centralized Git repository (`~/phone-server`) with symlinks pointing to Termux system paths.
 
 - `/configs/` - Configuration files (e.g., `*.yml`).
@@ -30,22 +42,26 @@ The system is managed via a centralized Git repository (`~/phone-server`) with s
 - **Data Volume Pattern:** All stateful data (SQLite `*.db`, media, user files) is isolated in a dedicated external directory, completely separated from the git codebase for easy backups and SSD migration.
 - **Boot Script:** `scripts/boot-init.sh` is the source of truth for the termux:boot script. Deploy with: `cp ~/phone-server/scripts/boot-init.sh ~/.termux/boot/00-system-init.sh`.
 
-## 4. Current Tech Stack
+## 5. Current Tech Stack
 - **Dashboard:** Glance
 - **Monitoring:** Beszel (Hub + Agent)
 - **Adblock & DNS:** AdGuard Home
 - **Notes:** Memos
 - **Uptime & Health:** Gatus
+- **Password Manager:** Vaultwarden (Alpine proot-distro, port 8095)
 - **Seedbox:** qBittorrent-nox (optimized for mobile CPU/RAM).
 - **Audiobooks:** Audiobookshelf (Node.js inside Debian proot-distro — avoids android_ndk_path glibc issue; ABS cloned at /root/audiobookshelf inside Debian; server-data bind-mounted at /server-data; books library path inside ABS UI: /server-data/files/audiobooks; update via scripts/update-audiobookshelf.sh; client Nuxt 2 static files built to client/dist/ via install script — required for the UI to load).
 - **Custom Scripts:** Qingping Air Monitor (Python script fetching cloud data to `air_data.json`).
 - **Reverse Proxy:** Caddy (Handling internal domain routing and static files).
 - **Storage:** External SSD + FileBrowser + rclone WebDAV.
 
-## 5. Planned / Upcoming Additions
-- Nothing currently planned.
+## 6. Planned / Upcoming Additions
+- **Jellyfin Media Server**: Deploy Jellyfin natively (via Debian `proot`) to act as a local media server. Intended strictly for Direct Play of H.264/MP4 media to avoid CPU transcoding overhead.
+- **Android Push Notifications**: Integrate unified push notifications (e.g. ntfy or Gotify) so server alerts and IoT updates can be pushed natively to the user's phone.
+- **Kavita**: Deploy an E-Book, Comic, and Manga reader/server.
+- **Syncthing**: Deploy continuous file synchronization (to be evaluated later based on use cases).
 
-## 6. Process Management Architecture
+## 7. Process Management Architecture
 
 The system uses a **two-tier runit supervision hierarchy** to ensure all services are automatically restarted even if the inner `runsvdir` is killed by Android's OOM killer:
 
@@ -55,7 +71,7 @@ termux:boot → scripts/boot-init.sh → exec runsvdir $PREFIX/var/service
                                            ├── crond
                                            └── phone-services  ← services-meta/phone-services/run
                                                  └── runsvdir ~/phone-server/services/
-                                                       ├── adguard, beszel, caddy...
+                                                       ├── adguard, beszel, caddy, vaultwarden...
 ```
 
 - **`$PREFIX/var/service/phone-services`** is a symlink to `services-meta/phone-services`. It must be created on fresh setup: `ln -sf ~/phone-server/services-meta/phone-services $PREFIX/var/service/phone-services`
@@ -63,7 +79,7 @@ termux:boot → scripts/boot-init.sh → exec runsvdir $PREFIX/var/service
 - **Finish scripts:** Every service has a `finish` script (`services/<name>/finish`) that kills any lingering process before the next supervised start. Direct Termux-user services use `pkill -x <binary>`; `su -c` wrapped services (adguard, beszel-agent, caddy) use `su -c 'pkill -x <binary>'`.
 - **Manual Recovery:** If services are completely stuck, `bash ~/phone-server/scripts/recover-services.sh` can be run to invoke the orphan cleanup manually.
 
-## 7. Development & Coding Guidelines
+## 8. Development & Coding Guidelines
 - **Language:** ALL code, scripts, comments, and logs MUST be in English.
 - **Bash Strict Mode:** New scripts should adopt `set -euo pipefail` for fail-fast execution.
 - **Early Exit Pattern:** Write linear Bash code. Avoid deep nested `if-else`. Fail fast and log accurately.

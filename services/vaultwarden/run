@@ -1,0 +1,25 @@
+#!/data/data/com.termux/files/usr/bin/sh
+# runit script for vaultwarden
+
+set -a
+. "$HOME/phone-server/.secrets/boot.env"
+[ -f "$HOME/phone-server/.secrets/vaultwarden.env" ] && . "$HOME/phone-server/.secrets/vaultwarden.env"
+set +a
+
+# Vaultwarden requires ROCKET_PORT to be set; we fall back to boot.env if not specified
+export ROCKET_PORT=${ROCKET_PORT:-$VAULTWARDEN_PORT}
+
+# We run it inside proot-distro alpine
+# Bind the data dir so the SQLite DB is stored on the external SSD
+# Bind the secrets dir so we can source the env files INSIDE the container
+exec proot-distro login alpine --shared-tmp \
+    --bind "$HOME/server-data/data/vaultwarden:/data" \
+    --bind "$HOME/phone-server/.secrets:/secrets" \
+    -- /bin/sh -c "
+        set -a
+        . /secrets/boot.env
+        [ -f /secrets/vaultwarden.env ] && . /secrets/vaultwarden.env
+        set +a
+        export ROCKET_PORT=\${ROCKET_PORT:-\$VAULTWARDEN_PORT}
+        exec /usr/bin/vaultwarden
+    " >> "$LOG_DIR/vaultwarden.log" 2>&1

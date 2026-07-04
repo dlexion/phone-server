@@ -32,6 +32,7 @@ phone-server/
 │   ├── glance/
 │   ├── memos/
 │   ├── qbittorrent/
+│   ├── vaultwarden/
 │   └── webdav/
 ├── services-meta/      # Runit meta-services (supervised by system runsvdir)
 │   └── phone-services/ # Wraps runsvdir for services/ — enables auto-recovery
@@ -48,6 +49,7 @@ phone-server/
 - **Dashboard:** Glance
 - **System Monitoring:** Beszel (Hub & Agent)
 - **Service Health Check:** Gatus (Monitors health of all active services)
+- **Password Manager:** Vaultwarden
 - **Seedbox:** qBittorrent-nox
 - **IoT Integration:** Qingping Air Monitor Scripts
 - **Backups:** Rclone + Cron + SQLite Hot Dumps

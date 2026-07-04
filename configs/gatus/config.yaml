@@ -89,6 +89,13 @@ endpoints:
     conditions:
       - "[STATUS] == 200"
 
+  - name: vaultwarden
+    group: services
+    url: "http://127.0.0.1:8095/alive"
+    interval: 10m
+    conditions:
+      - "[STATUS] == 200"
+
 external-endpoints:
   - name: "backup-memos"
     group: "maintenance"

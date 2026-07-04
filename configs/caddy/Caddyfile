@@ -48,6 +48,12 @@ http://audiobooks.pixel {
     reverse_proxy 127.0.0.1:{$AUDIOBOOKSHELF_PORT}
 }
 
+http://vault.pixel, https://vault.pixel {
+    import common
+    tls internal
+    reverse_proxy 127.0.0.1:{$VAULTWARDEN_PORT}
+}
+
 http://sensors.pixel, https://sensors.pixel {
     import common
     tls internal
