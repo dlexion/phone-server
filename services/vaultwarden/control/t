@@ -1,0 +1,16 @@
+#!/data/data/com.termux/files/usr/bin/sh
+# Custom TERM handler for runsv: proot ignores SIGTERM, so forward SIGTERM
+# to the inner vaultwarden process first for a graceful SQLite shutdown, then force-kill.
+
+pkill -TERM -x vaultwarden 2>/dev/null || true
+
+i=0
+while [ "$i" -lt 10 ]; do
+    pgrep -x vaultwarden >/dev/null 2>&1 || break
+    sleep 0.5
+    i=$((i + 1))
+done
+
+pkill -9 -x vaultwarden 2>/dev/null || true
+pkill -9 -f "proot.*alpine" 2>/dev/null || true
+exit 0

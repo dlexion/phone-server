@@ -13,6 +13,11 @@ log_info() { echo "[INFO]  $(date '+%H:%M:%S') $*"; }
 log_ok()   { echo "[OK]    $(date '+%H:%M:%S') $*"; }
 log_warn() { echo "[WARN]  $(date '+%H:%M:%S') $*"; }
 
+force_kill_pid() {
+    local pid="$1"
+    kill -9 "$pid" 2>/dev/null || su -c "kill -9 $pid" 2>/dev/null
+}
+
 killed_any=false
 
 # --- Step 1: Kill orphans detected via supervise/pid (runsv not yet restarted) ---
@@ -31,7 +36,7 @@ for svc_dir in "${SERVICES_DIR}"/*/; do
 
     if [[ "$parent_name" != "runsv" ]]; then
         log_warn "Orphan (pid): ${svc_name} pid=${svc_pid} parent=${parent_pid}(${parent_name}) — killing"
-        kill -9 "$svc_pid" 2>/dev/null && log_ok "Killed ${svc_name} (${svc_pid})" || true
+        force_kill_pid "$svc_pid" && log_ok "Killed ${svc_name} (${svc_pid})" || true
         killed_any=true
     fi
 done
@@ -47,10 +52,10 @@ while IFS= read -r pid; do
     cmdline=$(tr '\0' ' ' < "/proc/${pid}/cmdline" 2>/dev/null || true)
     # Match known service binaries
     case "$cmdline" in
-        *memos*|*qbittorrent*|*rclone*|*filebrowser*|*beszel*|*AdGuardHome*|*glance*|*gatus*)
+        *memos*|*qbittorrent*|*rclone*|*filebrowser*|*beszel*|*AdGuardHome*|*caddy*|*glance*|*gatus*|*vaultwarden*|*audiobookshelf*)
             name=$(awk '/^Name:/{print $2}' "/proc/${pid}/status" 2>/dev/null || true)
             log_warn "Init-orphan detected: pid=${pid} name=${name} — killing"
-            kill -9 "$pid" 2>/dev/null && log_ok "Killed orphan ${name} (${pid})" || true
+            force_kill_pid "$pid" && log_ok "Killed orphan ${name} (${pid})" || true
             killed_any=true
             ;;
     esac
