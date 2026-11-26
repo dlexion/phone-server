@@ -12,66 +12,67 @@ FORBIDDEN_PATTERN = re.compile(
     re.IGNORECASE,
 )
 
+# Non-I/O UI/planning tools that cannot read/write files or run commands.
+EXEMPT_TOOLS = {
+    "update_focus",
+    "update_steps",
+    "ask_question",
+    "enter_plan_mode",
+    "exit_plan_mode",
+}
+
+
+def emit(decision, reason=None):
+    payload = {"decision": decision}
+    if reason:
+        payload["reason"] = reason
+    print(json.dumps(payload))
+
+
+def iter_strings(value):
+    if isinstance(value, str):
+        yield value
+    elif isinstance(value, dict):
+        for item in value.values():
+            yield from iter_strings(item)
+    elif isinstance(value, list):
+        for item in value:
+            yield from iter_strings(item)
+
+
 def main():
     try:
         raw_input = sys.stdin.read()
         if not raw_input.strip():
-            print(json.dumps({"decision": "allow"}))
+            emit("deny", "SECURITY GUARD ERROR: Empty hook payload (fail-closed).")
             return
         data = json.loads(raw_input)
-    except Exception:
-        # Fallback to allow if payload parsing fails
-        print(json.dumps({"decision": "allow"}))
+        if not isinstance(data, dict) or not isinstance(data.get("toolCall"), dict):
+            emit("deny", "SECURITY GUARD ERROR: Unexpected hook payload schema (fail-closed).")
+            return
+    except Exception as exc:
+        emit("deny", f"SECURITY GUARD ERROR: Failed to parse hook payload ({exc}) (fail-closed).")
         return
 
-    tool_call = data.get("toolCall", {})
+    tool_call = data["toolCall"]
     name = tool_call.get("name", "")
     args = tool_call.get("args", {})
 
-    # 1. File inspection tools (read_file, view_file)
-    if name in ("read_file", "view_file"):
-        path = args.get("Path") or args.get("AbsolutePath") or ""
-        if FORBIDDEN_PATTERN.search(path):
-            print(
-                json.dumps(
-                    {
-                        "decision": "deny",
-                        "reason": f"SECURITY VIOLATION (AGENTS.md Section 3): Direct access to forbidden file '{path}' is strictly blocked.",
-                    }
-                )
+    if name in EXEMPT_TOOLS:
+        emit("allow")
+        return
+
+    for text in iter_strings(args):
+        match = FORBIDDEN_PATTERN.search(text)
+        if match:
+            emit(
+                "deny",
+                f"SECURITY VIOLATION (AGENTS.md Section 3): Tool '{name}' attempted to access forbidden secrets target ('{match.group(0)}').",
             )
             return
 
-    # 2. File modification tools
-    if name in ("edit_file", "write_file", "replace_file_content", "multi_replace_file_content", "write_to_file"):
-        path = args.get("Path") or args.get("TargetFile") or ""
-        if FORBIDDEN_PATTERN.search(path):
-            print(
-                json.dumps(
-                    {
-                        "decision": "deny",
-                        "reason": f"SECURITY VIOLATION (AGENTS.md Section 3): Modifying secrets file '{path}' is strictly blocked.",
-                    }
-                )
-            )
-            return
+    emit("allow")
 
-    # 3. Command execution (run_command)
-    if name == "run_command":
-        command_line = args.get("CommandLine", "")
-        if FORBIDDEN_PATTERN.search(command_line):
-            print(
-                json.dumps(
-                    {
-                        "decision": "deny",
-                        "reason": "SECURITY VIOLATION (AGENTS.md Section 3): Command accesses forbidden secrets path (.secrets or rclone.conf). The agent is strictly prohibited from reading or modifying secrets directly.",
-                    }
-                )
-            )
-            return
-
-    # Default allow
-    print(json.dumps({"decision": "allow"}))
 
 if __name__ == "__main__":
     main()
