@@ -9,6 +9,13 @@
 #
 # If this runsvdir is OOM-killed or crashes, the system runit restarts it
 # automatically, bringing all phone-server services back within seconds.
+MOUNT_POINT="/data/data/com.termux/files/home/server-data"
+if ! grep -q " ${MOUNT_POINT} " /proc/mounts; then
+    echo "[WARN] ${MOUNT_POINT} is not mounted; waiting 15s before retry..."
+    sleep 15
+    exit 1
+fi
+
 bash /data/data/com.termux/files/home/phone-server/scripts/kill-orphans.sh
 
 exec runsvdir /data/data/com.termux/files/home/phone-server/services
