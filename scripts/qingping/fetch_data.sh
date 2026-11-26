@@ -22,9 +22,15 @@ if [ ! -d "$VENV_DIR" ]; then
     exit 1
 fi
 
-if "$VENV_DIR/bin/python" "$PYTHON_SCRIPT"; then
+if timeout 120s "$VENV_DIR/bin/python" "$PYTHON_SCRIPT"; then
     ping_gatus "iot_qingping" "true" "" "${QINGPING_GATUS_TOKEN:-}"
 else
-    ping_gatus "iot_qingping" "false" "Python-Script-Failed" "${QINGPING_GATUS_TOKEN:-}"
+    rc=$?
+    if [ "$rc" -eq 124 ]; then
+        log_err "Error: qingping.py timed out after 120s"
+        ping_gatus "iot_qingping" "false" "Python-Script-Timeout" "${QINGPING_GATUS_TOKEN:-}"
+    else
+        ping_gatus "iot_qingping" "false" "Python-Script-Failed" "${QINGPING_GATUS_TOKEN:-}"
+    fi
     exit 1
 fi
