@@ -7,13 +7,13 @@ This document serves as the absolute source of truth for the home server archite
 - **OS:** Android (Rooted) -> Termux (Linux environment). Root access is available if system-level interventions are required.
 - **Network:** Connected via Type-C Ethernet Hub + Power Delivery. Tailscale is used as an Exit Node (100.X.Y.Z).
 - **Power Management:** Android battery restrictions disabled. `termux-wake-lock` is strictly active to prevent Doze mode and CPU sleep.
-- **Memory Management:** To prevent Android's OOM killer from terminating background services, a 4GB physical swapfile (`/data/data/com.termux/files/home/server-data/swapfile`) is permanently activated on the external SSD during boot via `boot-init.sh`.
+- **Memory Management:** Android's built-in `zram0` and system swap already handle memory pressure. The 4GB external SSD swapfile (`/data/data/com.termux/files/home/server-data/swapfile`) was removed from `boot-init.sh` because keeping swap on an external USB SSD risks kernel hangs on unexpected power/USB disconnects.
 - **Process Management:** `runit` daemon is the sole process manager. All services run via individual `run` scripts.
 
 ## 2. Architectural Constraints (The "Strict NO" List)
 To prevent thermal throttling and ensure 24/7 uptime on an ARM64 Android kernel, the following are strictly prohibited:
 - **NO Docker / Containers:** Do not suggest Docker, Docker Compose, Coolify, CasaOS, or Nextcloud.
-- **NO Media Transcoding:** Direct Play only. Plex/Jellyfin transcoding is forbidden.
+- **NO Heavy Media Servers (Jellyfin/Plex):** We attempted to run Jellyfin (both via proot-distro and natively). However, .NET 8 memory allocation and SkiaSharp background threading cause massive memory pressure. This triggers Android's OOM Killer or Phantom Process Killer, which forcefully terminates the entire Termux environment, bringing down all other services. Do NOT suggest or attempt to install Jellyfin or Plex. Use WebDAV or lightweight C/Go alternatives (like minidlna) for Direct Play.
 - **NO Heavy Runtimes:** Prefer lightweight native binaries (Go, Rust, C, Python).
 - **NO Hardcoded Secrets:** Passwords, tokens, and keys must NEVER be written in code or `*.yml` configs.
 
@@ -56,7 +56,6 @@ The system is managed via a centralized Git repository (`~/phone-server`) with s
 - **Storage:** External SSD + FileBrowser + rclone WebDAV.
 
 ## 6. Planned / Upcoming Additions
-- **Jellyfin Media Server**: Deploy Jellyfin natively (via Debian `proot`) to act as a local media server. Intended strictly for Direct Play of H.264/MP4 media to avoid CPU transcoding overhead.
 - **Android Push Notifications**: Integrate unified push notifications (e.g. ntfy or Gotify) so server alerts and IoT updates can be pushed natively to the user's phone.
 - **Kavita**: Deploy an E-Book, Comic, and Manga reader/server.
 - **Syncthing**: Deploy continuous file synchronization (to be evaluated later based on use cases).
@@ -78,6 +77,7 @@ termux:boot → scripts/boot-init.sh → exec runsvdir $PREFIX/var/service
 - **Orphan Cleanup (Pre-flight):** The `services-meta/phone-services/run` script automatically executes `scripts/kill-orphans.sh` *before* starting the inner `runsvdir`. This proactively kills any init-adopted orphan processes holding ports, completely preventing `bind: address already in use` crash-loops after an OOM event.
 - **Finish scripts:** Every service has a `finish` script (`services/<name>/finish`) that kills any lingering process before the next supervised start. Direct Termux-user services use `pkill -x <binary>`; `su -c` wrapped services (adguard, beszel-agent, caddy) use `su -c 'pkill -x <binary>'`.
 - **Manual Recovery:** If services are completely stuck, `bash ~/phone-server/scripts/recover-services.sh` can be run to invoke the orphan cleanup manually.
+- **Server Health Inquiries:** When asked about server status or health ("состояние сервера", "роботоспособность"), prioritize inspecting the custom application services in `~/phone-server/services/*` by running `scripts/check-services.sh` (or `ssh pixel 'check-services'` when executing remotely from a PC) and present the results in a structured markdown table (Service, Runit Status, PID, Uptime, Port, Response).
 
 ## 8. Development & Coding Guidelines
 - **Language:** ALL code, scripts, comments, and logs MUST be in English.

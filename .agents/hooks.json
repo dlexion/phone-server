@@ -1,0 +1,16 @@
+{
+  "secrets-guard": {
+    "PreToolUse": [
+      {
+        "matcher": "run_command|view_file|replace_file_content|multi_replace_file_content|write_to_file",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 ./scripts/secrets_guard.py",
+            "timeout": 5
+          }
+        ]
+      }
+    ]
+  }
+}
