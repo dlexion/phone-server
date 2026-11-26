@@ -19,7 +19,7 @@ proot-distro login alpine --shared-tmp -- sh -c "
 "
 
 echo "[INFO] Creating data directories..."
-mkdir -p "$HOME/server-data/data/vaultwarden"
+mkdir -p "$HOME/local-data/vaultwarden"
 
 echo ""
 echo "[SUCCESS] Vaultwarden installed."

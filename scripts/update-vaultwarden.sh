@@ -5,7 +5,7 @@
 set -euo pipefail
 
 BACKUP_DIR="$HOME/server-data/temp/vaultwarden-backups"
-DATA_DIR="$HOME/server-data/data/vaultwarden"
+DATA_DIR="$HOME/local-data/vaultwarden"
 
 echo "[INFO] Creating database backup before update..."
 mkdir -p "$BACKUP_DIR"

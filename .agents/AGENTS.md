@@ -4,9 +4,9 @@ This document serves as the absolute source of truth for the home server archite
 
 ## 1. Hardware & Environment
 - **Device:** Google Pixel 3 XL (Snapdragon 845, 4GB RAM).
-- **OS:** Android (Rooted) -> Termux (Linux environment). Root access is available if system-level interventions are required.
-- **Network:** Connected via Type-C Ethernet Hub + Power Delivery. Tailscale is used as an Exit Node (100.X.Y.Z).
-- **Power Management:** Android battery restrictions disabled. `termux-wake-lock` is strictly active to prevent Doze mode and CPU sleep.
+- **OS:** De-Googled LineageOS 22 (Rooted, no GMS) -> Termux (Linux environment). Airplane mode is enabled with `wifi` excluded from `airplane_mode_radios` so the cellular modem stays off while Wi-Fi/Ethernet remain active. Root access is available if system-level interventions are required.
+- **Network:** Connected via Type-C Ethernet Hub + Power Delivery (and Wi-Fi with `scripts/network-watchdog.sh`). Tailscale is used as an Exit Node (100.X.Y.Z).
+- **Power Management:** Android battery restrictions disabled; Magisk `acc` (Advanced Charging Controller) limits battery charge (45-55%) for 24/7 longevity. `termux-wake-lock` is strictly active to prevent Doze mode and CPU sleep.
 - **Memory Management:** Android's built-in `zram0` and system swap already handle memory pressure. The 4GB external SSD swapfile (`/data/data/com.termux/files/home/server-data/swapfile`) was removed from `boot-init.sh` because keeping swap on an external USB SSD risks kernel hangs on unexpected power/USB disconnects.
 - **Process Management:** `runit` daemon is the sole process manager. All services run via individual `run` scripts.
 
@@ -39,8 +39,10 @@ The system is managed via a centralized Git repository (`~/phone-server`) with s
 - `.secrets/*.env` pattern - Secrets are isolated in gitignored `.env` files.
 - **Env Templates:** `configs/env_templates/*.example` serve as the source of truth for variables. Changes must be validated using `scripts/validate_envs.sh`.
 - **Templating Fallback:** If a service strictly lacks native env var support, `envsubst` combined with `*.yml.template` files can be used as a workaround in the `run` script.
-- **Data Volume Pattern:** All stateful data (SQLite `*.db`, media, user files) is isolated in a dedicated external directory, completely separated from the git codebase for easy backups and SSD migration.
-- **Boot Script:** `scripts/boot-init.sh` is the source of truth for the termux:boot script. Deploy with: `cp ~/phone-server/scripts/boot-init.sh ~/.termux/boot/00-system-init.sh`.
+- **Data Volume Pattern:** Split storage layout separated from the git codebase:
+  - **Internal flash (`~/local-data/`):** Critical, low-write SQLite databases (`vaultwarden`, `memos`) live on internal UFS storage so USB-C power flaps/disconnects cannot corrupt them.
+  - **External SSD (`~/server-data/`):** Media, logs, backups, temp files, and continuous-write databases (Beszel, FileBrowser, qBittorrent, Audiobookshelf).
+- **Boot Script:** `scripts/boot-init.sh` is the source of truth for the `termux:boot` script, symlinked at `~/.termux/boot/00-system-init.sh`. It retries SSD detection with Type-C `data_role`/`port_type` nudges and always starts `runsvdir` (`sshd`/`crond`) even if the SSD is missing.
 
 ## 5. Current Tech Stack
 - **Dashboard:** Glance
@@ -56,7 +58,7 @@ The system is managed via a centralized Git repository (`~/phone-server`) with s
 - **Storage:** External SSD + FileBrowser + rclone WebDAV.
 
 ## 6. Planned / Upcoming Additions
-- **Android Push Notifications**: Integrate unified push notifications (e.g. ntfy or Gotify) so server alerts and IoT updates can be pushed natively to the user's phone.
+- **Android Push Notifications**: Telegram alerts (`send_telegram_notification` in `scripts/utils.sh` + `.secrets/telegram.env`) already handle watchdog notifications; native unified push (e.g. ntfy or Gotify) remains optional.
 - **Kavita**: Deploy an E-Book, Comic, and Manga reader/server.
 - **Syncthing**: Deploy continuous file synchronization (to be evaluated later based on use cases).
 
@@ -74,6 +76,10 @@ termux:boot → scripts/boot-init.sh → exec runsvdir $PREFIX/var/service
 ```
 
 - **`$PREFIX/var/service/phone-services`** is a symlink to `services-meta/phone-services`. It must be created on fresh setup: `ln -sf ~/phone-server/services-meta/phone-services $PREFIX/var/service/phone-services`
+- **Mount Guard:** `services-meta/phone-services/run` verifies `~/server-data` is present in `/proc/mounts` before launching `kill-orphans.sh` and the inner `runsvdir`, preventing services from starting against an empty local directory if the SSD is missing.
+- **Cron Watchdogs:**
+  - `scripts/ssd-watchdog.sh` (every 2m, logs to `$TMPDIR/ssd-watchdog.log`): verifies `~/server-data` is mounted `rw`, its block device exists, and writes succeed; on failure, stops `phone-services`, runs `kill-orphans.sh`, unmounts the stale mount, runs `e2fsck -p`, remounts the current device, restarts `phone-services`, and notifies Telegram.
+  - `scripts/network-watchdog.sh` (every 2m): detects Wi-Fi/internet loss after router reboots and triggers Wi-Fi scan/toggle via `su -c` with Telegram recovery alerts.
 - **Orphan Cleanup (Pre-flight):** The `services-meta/phone-services/run` script automatically executes `scripts/kill-orphans.sh` *before* starting the inner `runsvdir`. This proactively kills any init-adopted orphan processes holding ports, completely preventing `bind: address already in use` crash-loops after an OOM event.
 - **Finish scripts:** Every service has a `finish` script (`services/<name>/finish`) that kills any lingering process before the next supervised start. Direct Termux-user services use `pkill -x <binary>`; `su -c` wrapped services (adguard, beszel-agent, caddy) use `su -c 'pkill -x <binary>'`.
 - **Manual Recovery:** If services are completely stuck, `bash ~/phone-server/scripts/recover-services.sh` can be run to invoke the orphan cleanup manually.

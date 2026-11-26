@@ -8,7 +8,7 @@ set -euo pipefail
 
 SERVICE="memos"
 TIMESTAMP=$(date +%Y-%m-%d_%H-%M)
-DB_PATH="$DATA_DIR/memos/memos_prod.db"
+DB_PATH="$HOME/local-data/memos/memos_prod.db"
 TEMP_DB_FILE="$TEMP_DIR/memos_temp.db"
 ARCHIVE_NAME="memos_backup.tar.gz"
 TEMP_ARCHIVE_FILE="$TEMP_DIR/$ARCHIVE_NAME"

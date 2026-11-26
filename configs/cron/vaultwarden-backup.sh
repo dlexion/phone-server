@@ -1,7 +1,7 @@
 #!/data/data/com.termux/files/usr/bin/bash
 set -euo pipefail
 
-DATA_DIR="$HOME/server-data/data/vaultwarden"
+DATA_DIR="$HOME/local-data/vaultwarden"
 BACKUP_DIR="$HOME/server-data/temp/vaultwarden-backups"
 
 mkdir -p "$BACKUP_DIR"

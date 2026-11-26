@@ -8,53 +8,30 @@ The server utilizes `runit` for strict process management, isolates application 
 
 ```text
 phone-server/
-├── .secrets/           # Git-ignored live environment variables
-├── configs/            # Application configuration files (.yaml, .yml)
-│   ├── caddy/
-│   ├── env_templates/  # Source of truth for .env structures
-│   ├── gatus/
-│   └── glance/
-├── scripts/            # Bash utilities, automation, and IoT integrations
-│   ├── qingping/       # Qingping API integration & venv
-│   ├── boot-init.sh    # Source of truth for termux:boot startup script (activates swapfile)
-│   ├── kill-orphans.sh # Proactively kills orphaned ports on runsvdir restart
-│   ├── recover-services.sh  # Manual fallback for orphan process cleanup
-│   ├── backup_memos.sh
-│   ├── backup_system.sh
-│   └── utils.sh
-├── services/           # Runit app service definitions (run scripts)
-│   ├── adguard/        # includes finish script (root process cleanup)
-│   ├── beszel/
-│   ├── beszel-agent/
-│   ├── caddy/
-│   ├── filebrowser/
-│   ├── gatus/
-│   ├── glance/
-│   ├── memos/
-│   ├── qbittorrent/
-│   ├── vaultwarden/
-│   └── webdav/
-├── services-meta/      # Runit meta-services (supervised by system runsvdir)
-│   └── phone-services/ # Wraps runsvdir for services/ — enables auto-recovery
-├── .gitignore
-└── README.md
+├── .secrets/           # Git-ignored live environment variables (.env)
+├── configs/            # App configs, env_templates/, and cron templates
+├── scripts/            # Boot init, watchdogs, backups, health checks, and utilities
+├── services/           # runit app service definitions (run, finish, control/)
+└── services-meta/      # runit meta-services supervised by system runsvdir
 ```
 
 ## 🛠️ Core Stack
 
-- **Environment:** Termux (Android)
+- **Environment:** Termux on rooted, de-Googled LineageOS 22 (Android)
 - **Process Manager:** `runit` (two-tier supervision hierarchy)
 - **DNS & AdBlocking:** AdGuard Home
 - **Notes:** Memos
 - **Dashboard:** Glance
 - **System Monitoring:** Beszel (Hub & Agent)
 - **Service Health Check:** Gatus (Monitors health of all active services)
-- **Password Manager:** Vaultwarden
+- **Password Manager:** Vaultwarden (Alpine proot-distro)
+- **Audiobooks:** Audiobookshelf (Debian proot-distro)
 - **Seedbox:** qBittorrent-nox
 - **IoT Integration:** Qingping Air Monitor Scripts
-- **Backups:** Rclone + Cron + SQLite Hot Dumps
+- **Backups & Alerts:** Rclone + Cron + SQLite Hot Dumps + Telegram alerts
+- **Watchdogs:** `ssd-watchdog.sh` (auto-recovers USB-C SSD drops) & `network-watchdog.sh` (auto-recovers Wi-Fi)
 - **Reverse Proxy:** Caddy
-- **Storage:** FileBrowser & rclone WebDAV
+- **Storage:** Split layout — `~/local-data/` (internal UFS flash) for critical Vaultwarden & Memos SQLite DBs; `~/server-data/` (external USB-C SSD) for media, logs, backups, and high-write DBs (FileBrowser & rclone WebDAV)
 
 ## 🚀 Deployment & Restoration
 
@@ -76,7 +53,12 @@ done
 bash $HOME/phone-server/scripts/validate_envs.sh
 ```
 
-3. **Wire up the system runit meta-service:**
+3. **Create internal data directories for critical DBs:**
+```bash
+mkdir -p $HOME/local-data/vaultwarden $HOME/local-data/memos
+```
+
+4. **Wire up the system runit meta-service:**
 
 This symlink makes the system-level `runsvdir` supervise your app services, so they auto-recover even after an OOM kill.
 ```bash
@@ -84,13 +66,18 @@ ln -sf $HOME/phone-server/services-meta/phone-services \
        $PREFIX/var/service/phone-services
 ```
 
-4. **Deploy the boot script:**
+5. **Symlink the boot script:**
 ```bash
-cp $HOME/phone-server/scripts/boot-init.sh ~/.termux/boot/00-system-init.sh
-chmod +x ~/.termux/boot/00-system-init.sh
+mkdir -p ~/.termux/boot
+ln -sf $HOME/phone-server/scripts/boot-init.sh ~/.termux/boot/00-system-init.sh
+chmod +x $HOME/phone-server/scripts/boot-init.sh
 ```
 
-5. **Reboot or start manually:**
+6. **Configure `cron` (`crontab -e`):**
+   - Nightly backups (`backup_memos.sh`, `backup_system.sh`)
+   - Watchdogs every 2 minutes (`ssd-watchdog.sh` logging to `$TMPDIR/ssd-watchdog.log`, and `network-watchdog.sh`)
+
+7. **Reboot or start manually:**
 ```bash
 # Or start without rebooting:
 bash ~/.termux/boot/00-system-init.sh
@@ -98,9 +85,15 @@ bash ~/.termux/boot/00-system-init.sh
 
 > ⚠️ All scripts must be executable: `chmod +x <script>`
 
-## 🔧 Recovery
+## 🔧 Recovery & Health Checks
 
-**Note on OOM Kills:** The system is configured with a massive SSD swapfile to prevent Android's OOM killer from terminating services. If an OOM event does occur, the `phone-services` supervisor automatically runs `kill-orphans.sh` on restart to gracefully clear out orphaned ports.
+- **Memory & OOM Protection:** Memory pressure is handled by Android's `zram0` and system swap (no swapfile is kept on the external USB SSD). If an OOM event kills `runsvdir`, `phone-services` automatically runs `kill-orphans.sh` on restart to clear orphaned ports.
+- **USB-C SSD Drops:** `phone-services` checks `/proc/mounts` and waits before starting app services if `~/server-data` is not mounted. If the SSD disconnects or goes read-only at runtime, `ssd-watchdog.sh` stops app services, unmounts the stale mount, runs `e2fsck -p`, remounts the new block device, and restarts services with a Telegram alert.
+
+Check all app services and HTTP endpoints:
+```bash
+bash ~/phone-server/scripts/check-services.sh
+```
 
 If services show `runsv not running` or you need to manually force an orphan cleanup:
 ```bash
