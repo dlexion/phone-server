@@ -1,6 +1,7 @@
 #!/data/data/com.termux/files/usr/bin/sh
 set -a
 . "$HOME/phone-server/.secrets/boot.env"
+. "$HOME/phone-server/.secrets/telegram.env"
 . "$HOME/phone-server/.secrets/gatus.env"
 set +a
 

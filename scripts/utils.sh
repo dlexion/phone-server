@@ -19,3 +19,27 @@ ping_gatus() {
          -H "Authorization: Bearer $token" \
          -s -o /dev/null
 }
+
+send_telegram_notification() {
+    local message="$1"
+    local env_file="$HOME/phone-server/.secrets/telegram.env"
+    
+    # Load tokens if not already in the environment
+    if [ -z "${TELEGRAM_BOT_TOKEN:-}" ] || [ -z "${TELEGRAM_CHAT_ID:-}" ]; then
+        if [ -f "$env_file" ]; then
+            set -a
+            . "$env_file"
+            set +a
+        fi
+    fi
+    
+    if [ -z "${TELEGRAM_BOT_TOKEN:-}" ] || [ -z "${TELEGRAM_CHAT_ID:-}" ]; then
+        log_err "Cannot send telegram notification: TELEGRAM_BOT_TOKEN or TELEGRAM_CHAT_ID missing."
+        return 1
+    fi
+    
+    curl -s -X POST "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" \
+        -d chat_id="${TELEGRAM_CHAT_ID}" \
+        -d text="${message}" \
+        -o /dev/null
+}
