@@ -8,7 +8,7 @@ import sys
 # - ~/phone-server/.secrets/*
 # - ~/phone-server/.secrets/
 FORBIDDEN_PATTERN = re.compile(
-    r"(\.secrets/|\.secrets\b|rclone\.conf|\bboot\.env\b|\bvaultwarden\.env\b|\bgatus\.env\b|\btelegram\.env\b|\bwebdav\.env\b|\baudiobookshelf\.env\b)",
+    r"(\.secrets/|\.secrets\b|rclone\.conf|(?<![\w.-])[\w-]*\.env\b(?!\.example\b))",
     re.IGNORECASE,
 )
 
@@ -28,9 +28,9 @@ def main():
     name = tool_call.get("name", "")
     args = tool_call.get("args", {})
 
-    # 1. File inspection tools (view_file)
-    if name == "view_file":
-        path = args.get("AbsolutePath", "")
+    # 1. File inspection tools (read_file, view_file)
+    if name in ("read_file", "view_file"):
+        path = args.get("Path") or args.get("AbsolutePath") or ""
         if FORBIDDEN_PATTERN.search(path):
             print(
                 json.dumps(
@@ -43,8 +43,8 @@ def main():
             return
 
     # 2. File modification tools
-    if name in ("replace_file_content", "multi_replace_file_content", "write_to_file"):
-        path = args.get("TargetFile", "")
+    if name in ("edit_file", "write_file", "replace_file_content", "multi_replace_file_content", "write_to_file"):
+        path = args.get("Path") or args.get("TargetFile") or ""
         if FORBIDDEN_PATTERN.search(path):
             print(
                 json.dumps(
