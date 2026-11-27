@@ -12,6 +12,7 @@ export ROCKET_PORT=${ROCKET_PORT:-$VAULTWARDEN_PORT}
 # We run it inside proot-distro alpine
 # Bind the data dir so the SQLite DB is stored on internal flash (immune to USB-C disconnects)
 # Bind the secrets dir so we can source the env files INSIDE the container
+exec 2>&1
 exec proot-distro login alpine --shared-tmp \
     --bind "$HOME/local-data/vaultwarden:/data" \
     --bind "$HOME/phone-server/.secrets:/secrets" \
@@ -22,4 +23,5 @@ exec proot-distro login alpine --shared-tmp \
         set +a
         export ROCKET_PORT=\${ROCKET_PORT:-\$VAULTWARDEN_PORT}
         exec /usr/bin/vaultwarden
-    " >> "$LOG_DIR/vaultwarden.log" 2>&1
+    "
+

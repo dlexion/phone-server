@@ -1,0 +1,4 @@
+#!/data/data/com.termux/files/usr/bin/sh
+LOG_DIR="${LOG_DIR:-/data/data/com.termux/files/home/server-data/logs}"
+mkdir -p "$LOG_DIR/qbittorrent"
+exec svlogd -tt "$LOG_DIR/qbittorrent"

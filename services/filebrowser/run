@@ -4,4 +4,5 @@ set -a
 . "$HOME/phone-server/.secrets/filebrowser.env"
 set +a
 
-exec "$BIN_DIR/filebrowser" -d "$DATA_DIR/filebrowser/$DATABASE_FILENAME" --address "127.0.0.1" --port "$FILEBROWSER_PORT" >> $LOG_DIR/filebrowser.log 2>&1
+exec 2>&1
+exec "$BIN_DIR/filebrowser" -d "$DATA_DIR/filebrowser/$DATABASE_FILENAME" --address "127.0.0.1" --port "$FILEBROWSER_PORT"

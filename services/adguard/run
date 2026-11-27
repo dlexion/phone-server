@@ -3,4 +3,6 @@ set -a
 . "$HOME/phone-server/.secrets/boot.env"
 set +a
 
-exec su -c "$BIN_DIR/AdGuardHome -c $DATA_DIR/AdGuardHome/AdGuardHome.yaml -w $DATA_DIR/AdGuardHome/ --no-check-update >> $LOG_DIR/adguard.log 2>&1"
+exec 2>&1
+exec su -c "$BIN_DIR/AdGuardHome -c $DATA_DIR/AdGuardHome/AdGuardHome.yaml -w $DATA_DIR/AdGuardHome/ --no-check-update"
+

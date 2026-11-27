@@ -6,4 +6,6 @@ set +a
 
 sv check $HOME/phone-server/services/adguard || exit 1
 
-exec "$BIN_DIR/glance" --config "$GLANCE_CONFIG" >> $LOG_DIR/glance.log 2>&1
+exec 2>&1
+exec "$BIN_DIR/glance" --config "$GLANCE_CONFIG"
+

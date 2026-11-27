@@ -5,4 +5,6 @@ set +a
 
 sv check $HOME/phone-server/services/adguard || exit 1
 
-exec "$BIN_DIR/memos" --port $MEMOS_PORT --data "$HOME/local-data/memos" >> $LOG_DIR/memos.log 2>&1
+exec 2>&1
+exec "$BIN_DIR/memos" --port $MEMOS_PORT --data "$HOME/local-data/memos"
+

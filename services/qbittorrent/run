@@ -9,6 +9,7 @@ DOWNLOAD_DIR="$FILES_DIR/downloads"
 mkdir -p "$QBIT_PROFILE_DIR"
 mkdir -p "$DOWNLOAD_DIR"
 
+exec 2>&1
 exec qbittorrent-nox \
     --profile="$QBIT_PROFILE_DIR" \
     --webui-port="$QBITTORRENT_PORT"
