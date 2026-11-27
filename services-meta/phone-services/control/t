@@ -1,0 +1,17 @@
+#!/data/data/com.termux/files/usr/bin/sh
+# Custom TERM handler for runsv on phone-services:
+# runsvdir ignores child runsv processes on SIGTERM, leaving them running against
+# a potentially broken mount. Stop all child services gracefully first, then send
+# SIGHUP to runsvdir so it terminates every child runsv and exits cleanly.
+
+SERVICES_DIR="/data/data/com.termux/files/home/phone-server/services"
+
+sv -w 5 stop "$SERVICES_DIR"/* 2>/dev/null || true
+
+PID=$(cat supervise/pid 2>/dev/null || true)
+if [ -n "$PID" ]; then
+    kill -HUP "$PID" 2>/dev/null || true
+    exit 0
+fi
+
+exit 1
