@@ -174,6 +174,8 @@ def format_measurement_time(raw_data):
 
 def main():
     try:
+        if not CLIENT_ID or not CLIENT_SECRET:
+            raise ValueError("QINGPING_CLIENT_ID and QINGPING_CLIENT_SECRET must be set")
         token, from_cache = get_access_token()
 
         try:
