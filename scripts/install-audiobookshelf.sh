@@ -9,7 +9,10 @@ echo "[INFO] Installing proot-distro if not present..."
 pkg install -y proot-distro
 
 echo "[INFO] Installing Debian rootfs if not present..."
-proot-distro list | grep -q "^debian" || proot-distro install debian
+DEBIAN_CONTAINER="/data/data/com.termux/files/usr/var/lib/proot-distro/containers/debian"
+if [[ ! -d "$DEBIAN_CONTAINER" ]]; then
+    proot-distro install debian
+fi
 
 echo "[INFO] Installing Node.js 20, ffmpeg, git inside Debian..."
 proot-distro login debian -- bash -c "
@@ -20,14 +23,12 @@ proot-distro login debian -- bash -c "
 "
 
 echo "[INFO] Cloning and installing ABS ${ABS_VERSION} inside Debian..."
-ROOTFS="\$(proot-distro list --json 2>/dev/null | python3 -c \"import json,sys; print([d for d in json.load(sys.stdin) if d.get('name')=='debian'][0]['rootfs'])\" 2>/dev/null || echo /data/data/com.termux/files/usr/var/lib/proot-distro/containers/debian/rootfs)"
-
-cat > "/data/data/com.termux/files/usr/var/lib/proot-distro/containers/debian/rootfs/root/abs-setup.sh" << 'SCRIPTEOF'
+cat > "${DEBIAN_CONTAINER}/rootfs/root/abs-setup.sh" << 'SCRIPTEOF'
 #!/bin/bash
-set -e
-ABS_VERSION="v2.35.1"
+set -euo pipefail
+ABS_VERSION="${1:?ABS_VERSION is required}"
 if [ ! -d /root/audiobookshelf ]; then
-    git clone --depth=1 --branch ${ABS_VERSION} \
+    git clone --depth=1 --branch "${ABS_VERSION}" \
         https://github.com/advplyr/audiobookshelf /root/audiobookshelf
 fi
 cd /root/audiobookshelf
@@ -38,8 +39,8 @@ npm_config_logs_max=0 npm install
 npm_config_logs_max=0 npm run generate
 echo "[INFO] Done."
 SCRIPTEOF
-chmod +x /data/data/com.termux/files/usr/var/lib/proot-distro/containers/debian/rootfs/root/abs-setup.sh
-proot-distro login debian -- bash /root/abs-setup.sh
+chmod +x "${DEBIAN_CONTAINER}/rootfs/root/abs-setup.sh"
+proot-distro login debian -- bash /root/abs-setup.sh "${ABS_VERSION}"
 
 echo "[INFO] Creating data directories..."
 mkdir -p "$HOME/server-data/data/audiobookshelf/config"
