@@ -1,8 +1,9 @@
 #!/data/data/com.termux/files/usr/bin/sh
 set -a
 . "$HOME/phone-server/.secrets/boot.env"
-. "$HOME/phone-server/.secrets/filebrowser.env"
 set +a
+
+DATABASE_FILENAME="filebrowser.db"
 
 exec 2>&1
 exec "$BIN_DIR/filebrowser" -d "$DATA_DIR/filebrowser/$DATABASE_FILENAME" --address "127.0.0.1" --port "$FILEBROWSER_PORT"
