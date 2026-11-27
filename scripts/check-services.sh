@@ -91,9 +91,11 @@ for svc_path in "${SERVICES_DIR}"/*/; do
 
     raw_status=$(sv status "$svc_path" 2>&1 || true)
 
-    state=$(echo "$raw_status" | awk -F: '{print $1}' || true)
-    pid=$(echo "$raw_status" | grep -o 'pid [0-9]*' | awk '{print $2}' || true)
-    uptime_sec=$(echo "$raw_status" | grep -oE '[0-9]+s' | head -n1 | tr -d 's' || true)
+    main_status=$(printf '%s\n' "$raw_status" | head -n1 | sed 's/;.*//')
+
+    state=$(printf '%s\n' "$main_status" | awk -F: '{print $1}' || true)
+    pid=$(printf '%s\n' "$main_status" | grep -o 'pid [0-9]*' | head -n1 | awk '{print $2}' || true)
+    uptime_sec=$(printf '%s\n' "$main_status" | grep -oE '[0-9]+s' | head -n1 | tr -d 's' || true)
 
     if [[ "$state" == "run" ]]; then
         running_count=$(( running_count + 1 ))
