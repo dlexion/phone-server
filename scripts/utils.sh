@@ -8,16 +8,22 @@ ping_gatus() {
     local success="$2"
     local error_msg="${3:-}"
     local token="${4:-$SYSTEM_BACKUP_TOKEN}"
-    
-    local url="$GATUS_API_URL/${endpoint}/external?success=${success}"
-    
-    if [ -n "$error_msg" ]; then
-        url="${url}&error=${error_msg}"
-    fi
+    local url="$GATUS_API_URL/${endpoint}/external"
 
-    curl -X POST "$url" \
-         -H "Authorization: Bearer $token" \
-         -s -o /dev/null
+    if [ -n "$error_msg" ]; then
+        curl -sS --connect-timeout 5 --max-time 15 \
+             -G -X POST "$url" \
+             --data-urlencode "success=${success}" \
+             --data-urlencode "error=${error_msg}" \
+             -H "Authorization: Bearer $token" \
+             -o /dev/null
+    else
+        curl -sS --connect-timeout 5 --max-time 15 \
+             -G -X POST "$url" \
+             --data-urlencode "success=${success}" \
+             -H "Authorization: Bearer $token" \
+             -o /dev/null
+    fi
 }
 
 send_telegram_notification() {
@@ -38,8 +44,9 @@ send_telegram_notification() {
         return 1
     fi
     
-    curl -s -X POST "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" \
-        -d chat_id="${TELEGRAM_CHAT_ID}" \
-        -d text="${message}" \
+    curl -sS --connect-timeout 5 --max-time 15 \
+        -X POST "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" \
+        -d "chat_id=${TELEGRAM_CHAT_ID}" \
+        --data-urlencode "text=${message}" \
         -o /dev/null
 }
