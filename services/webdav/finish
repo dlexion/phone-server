@@ -1,5 +1,8 @@
 #!/data/data/com.termux/files/usr/bin/sh
-# Kill any orphan rclone process before the next supervised start.
+# Kill any orphan rclone WebDAV server before the next supervised start.
+# Scope to "rclone serve webdav" so active cloud backups (rclone copy/delete)
+# are never terminated when WebDAV restarts.
 # SIGKILL (-9) is used to guarantee immediate termination; SIGTERM may
 # leave the process alive long enough for the next run to fail on bind.
-pkill -9 -x rclone 2>/dev/null || true
+pkill -9 -f "rclone serve webdav" 2>/dev/null || true
+

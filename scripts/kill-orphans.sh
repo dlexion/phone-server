@@ -52,7 +52,7 @@ while IFS= read -r pid; do
     cmdline=$(tr '\0' ' ' < "/proc/${pid}/cmdline" 2>/dev/null || true)
     # Match known service binaries
     case "$cmdline" in
-        *memos*|*qbittorrent*|*rclone*|*filebrowser*|*beszel*|*AdGuardHome*|*caddy*|*glance*|*gatus*|*vaultwarden*|*audiobookshelf*)
+        *memos*|*qbittorrent*|*"rclone serve webdav"*|*filebrowser*|*beszel*|*AdGuardHome*|*caddy*|*glance*|*gatus*|*vaultwarden*|*audiobookshelf*)
             name=$(awk '/^Name:/{print $2}' "/proc/${pid}/status" 2>/dev/null || true)
             log_warn "Init-orphan detected: pid=${pid} name=${name} — killing"
             force_kill_pid "$pid" && log_ok "Killed orphan ${name} (${pid})" || true
