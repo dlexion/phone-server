@@ -58,7 +58,7 @@ endpoints:
 
   - name: audiobookshelf
     group: services
-    url: "http://127.0.0.1:13378/healthcheck"
+    url: "http://127.0.0.1:${AUDIOBOOKSHELF_PORT}/healthcheck"
     interval: 10m
     conditions:
       - "[STATUS] == 200"
@@ -67,7 +67,7 @@ endpoints:
 
   - name: glance
     group: services
-    url: "http://127.0.0.1:8081"
+    url: "http://127.0.0.1:${GLANCE_PORT}"
     interval: 10m
     conditions:
       - "[STATUS] == 200"
@@ -76,7 +76,7 @@ endpoints:
 
   - name: memos
     group: services
-    url: "http://127.0.0.1:5230"
+    url: "http://127.0.0.1:${MEMOS_PORT}"
     interval: 10m
     conditions:
       - "[STATUS] == 200"
@@ -85,7 +85,7 @@ endpoints:
 
   - name: beszel
     group: services
-    url: "http://127.0.0.1:8090"
+    url: "http://127.0.0.1:${BESZEL_PORT}"
     interval: 10m
     conditions:
       - "[STATUS] == 200"
@@ -94,7 +94,7 @@ endpoints:
 
   - name: filebrowser
     group: services
-    url: "http://127.0.0.1:8085"
+    url: "http://127.0.0.1:${FILEBROWSER_PORT}"
     interval: 10m
     conditions:
       - "[STATUS] == 200"
@@ -103,7 +103,7 @@ endpoints:
 
   - name: qbittorrent
     group: services
-    url: "http://127.0.0.1:8087"
+    url: "http://127.0.0.1:${QBITTORRENT_PORT}"
     interval: 10m
     conditions:
       - "[STATUS] == 200"
@@ -112,7 +112,7 @@ endpoints:
 
   - name: vaultwarden
     group: services
-    url: "http://127.0.0.1:8095/alive"
+    url: "http://127.0.0.1:${VAULTWARDEN_PORT}/alive"
     interval: 10m
     conditions:
       - "[STATUS] == 200"
@@ -121,7 +121,7 @@ endpoints:
 
   - name: webdav
     group: services
-    url: "http://127.0.0.1:8086"
+    url: "http://127.0.0.1:${WEBDAV_PORT}"
     interval: 10m
     conditions:
       - "[STATUS] == any(200, 401)"
