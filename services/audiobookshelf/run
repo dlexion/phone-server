@@ -1,7 +1,6 @@
 #!/data/data/com.termux/files/usr/bin/sh
 set -a
 . "$HOME/phone-server/.secrets/boot.env"
-. "$HOME/phone-server/.secrets/audiobookshelf.env"
 set +a
 
 # ABS runs inside Debian proot (full glibc — avoids android_ndk_path build issue).
@@ -19,4 +18,3 @@ exec proot-distro login debian \
         FFMPEG_PATH="/usr/bin/ffmpeg" \
         HOME=/root \
     node /root/audiobookshelf/index.js
-
