@@ -10,12 +10,6 @@ PYTHON_SCRIPT="$SCRIPT_DIR/qingping.py"
 . "$HOME/phone-server/.secrets/qingping.env"
 . "$HOME/phone-server/scripts/utils.sh"
 
-cleanup() {
-    # Cleanup tasks can be added here
-    :
-}
-trap cleanup EXIT
-
 if [ ! -d "$VENV_DIR" ]; then
     log_err "Error: Virtual environment not found at $VENV_DIR"
     ping_gatus "iot_qingping" "false" "Venv-Missing" "${QINGPING_GATUS_TOKEN:-}"
