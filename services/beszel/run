@@ -4,5 +4,5 @@ set -a
 set +a
 
 exec 2>&1
-exec $BIN_DIR/beszel serve --http "0.0.0.0:$BESZEL_PORT" --dir $DATA_DIR/beszel
+exec "$BIN_DIR/beszel" serve --http "127.0.0.1:$BESZEL_PORT" --dir "$DATA_DIR/beszel"
 
