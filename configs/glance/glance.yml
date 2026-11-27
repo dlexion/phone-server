@@ -1,7 +1,7 @@
 server:
   port: ${GLANCE_PORT}
 
-# Drakula theme
+# Dracula theme
 theme:
   background-color: 231 15 21
   primary-color: 265 89 79
@@ -77,7 +77,7 @@ pages:
               - ${TWITCH_CHANNEL_3}
 
           - type: custom-api
-            title: Qinping
+            title: Qingping
             url: http://sensors.pixel/air_data.json
             cache: 10m
             template: |
