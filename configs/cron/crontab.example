@@ -1,0 +1,15 @@
+# Pixel 3 XL Home Server — Termux crontab template
+# Install/update with: crontab -e
+# Logs for watchdogs go to Termux TMPDIR; backup scripts log to stdout/cron or can be redirected.
+
+# Watchdogs (every 2 minutes)
+*/2 * * * * /data/data/com.termux/files/home/phone-server/scripts/ssd-watchdog.sh >> /data/data/com.termux/files/usr/tmp/ssd-watchdog.log 2>&1
+*/2 * * * * /data/data/com.termux/files/home/phone-server/scripts/network-watchdog.sh >> /data/data/com.termux/files/usr/tmp/network-watchdog.log 2>&1
+
+# Qingping Air Monitor polling (every 15 minutes)
+*/15 * * * * /data/data/com.termux/files/home/phone-server/scripts/qingping/fetch_data.sh >> /data/data/com.termux/files/home/server-data/logs/qingping.log 2>&1
+
+# Nightly cloud backups (with Gatus heartbeat)
+0 3 * * * /data/data/com.termux/files/home/phone-server/scripts/backup_memos.sh >> /data/data/com.termux/files/home/server-data/logs/backup-memos.log 2>&1
+15 3 * * * /data/data/com.termux/files/home/phone-server/scripts/backup_system.sh >> /data/data/com.termux/files/home/server-data/logs/backup-system.log 2>&1
+30 3 * * * /data/data/com.termux/files/home/phone-server/scripts/backup_vaultwarden.sh >> /data/data/com.termux/files/home/server-data/logs/backup-vaultwarden.log 2>&1
