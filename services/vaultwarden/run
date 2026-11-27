@@ -3,25 +3,22 @@
 
 set -a
 . "$HOME/phone-server/.secrets/boot.env"
-[ -f "$HOME/phone-server/.secrets/vaultwarden.env" ] && . "$HOME/phone-server/.secrets/vaultwarden.env"
 set +a
 
-# Vaultwarden requires ROCKET_PORT to be set; we fall back to boot.env if not specified
-export ROCKET_PORT=${ROCKET_PORT:-$VAULTWARDEN_PORT}
+DEFAULT_PORT="$VAULTWARDEN_PORT"
 
 # We run it inside proot-distro alpine
 # Bind the data dir so the SQLite DB is stored on internal flash (immune to USB-C disconnects)
-# Bind the secrets dir so we can source the env files INSIDE the container
+# Bind ONLY vaultwarden.env instead of the entire secrets directory
 exec 2>&1
 exec proot-distro login alpine --shared-tmp \
     --bind "$HOME/local-data/vaultwarden:/data" \
-    --bind "$HOME/phone-server/.secrets:/secrets" \
-    -- /bin/sh -c "
+    --bind "$HOME/phone-server/.secrets/vaultwarden.env:/run/vaultwarden.env" \
+    -- /bin/sh -c '
+        DEFAULT_PORT="$1"
         set -a
-        . /secrets/boot.env
-        [ -f /secrets/vaultwarden.env ] && . /secrets/vaultwarden.env
+        [ -f /run/vaultwarden.env ] && . /run/vaultwarden.env
         set +a
-        export ROCKET_PORT=\${ROCKET_PORT:-\$VAULTWARDEN_PORT}
+        export ROCKET_PORT="${ROCKET_PORT:-$DEFAULT_PORT}"
         exec /usr/bin/vaultwarden
-    "
-
+    ' _ "$DEFAULT_PORT"
