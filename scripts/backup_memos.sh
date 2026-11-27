@@ -13,6 +13,11 @@ TEMP_DB_FILE="$TEMP_DIR/memos_temp.db"
 ARCHIVE_NAME="memos_backup.tar.gz"
 TEMP_ARCHIVE_FILE="$TEMP_DIR/$ARCHIVE_NAME"
 
+RCLONE_ARGS=()
+if [[ -n "${RCLONE_OPTS:-}" ]]; then
+    read -r -a RCLONE_ARGS <<< "$RCLONE_OPTS"
+fi
+
 cleanup() {
     log_info "Cleaning up temporary files..."
     rm -f "$TEMP_DB_FILE" "$TEMP_ARCHIVE_FILE"
@@ -24,37 +29,47 @@ log_info "Starting database backup for: $SERVICE"
 mkdir -p "$TEMP_DIR"
 
 log_info "Creating SQLite hot dump..."
-sqlite3 "$DB_PATH" ".backup '$TEMP_DB_FILE'"
+if ! sqlite3 "$DB_PATH" ".backup '$TEMP_DB_FILE'"; then
+    log_err "Error: SQLite backup command failed!"
+    ping_gatus "maintenance_backup-memos" "false" "SQL-Dump-Failed" "$MEMOS_BACKUP_TOKEN" || true
+    exit 1
+fi
 
 if [ ! -s "$TEMP_DB_FILE" ]; then
     log_err "Error: Dump file not created or is empty!"
-    ping_gatus "maintenance_backup-memos" "false" "SQL-Dump-Missing" "$MEMOS_BACKUP_TOKEN"
+    ping_gatus "maintenance_backup-memos" "false" "SQL-Dump-Missing" "$MEMOS_BACKUP_TOKEN" || true
     exit 1
 fi
 
 log_info "Archiving dump..."
-tar -czf "$TEMP_ARCHIVE_FILE" -C "$TEMP_DIR" "$(basename "$TEMP_DB_FILE")"
-TAR_STATUS=$?
+TAR_STATUS=0
+tar -czf "$TEMP_ARCHIVE_FILE" -C "$TEMP_DIR" "$(basename "$TEMP_DB_FILE")" || TAR_STATUS=$?
 
 if [ $TAR_STATUS -gt 1 ]; then
     log_err "Error creating archive (code $TAR_STATUS)"
-    ping_gatus "maintenance_backup-memos" "false" "Tar-failed" "$MEMOS_BACKUP_TOKEN"
+    ping_gatus "maintenance_backup-memos" "false" "Tar-failed" "$MEMOS_BACKUP_TOKEN" || true
     exit 1
 fi
 
 log_info "Uploading to rclone cloud..."
-rclone mkdir "$RCLONE_REMOTE:$REMOTE_ROOT/$SERVICE/current/" $RCLONE_OPTS
+if ! rclone mkdir "$RCLONE_REMOTE:$REMOTE_ROOT/$SERVICE/current/" "${RCLONE_ARGS[@]}"; then
+    log_err "rclone mkdir failed"
+    ping_gatus "maintenance_backup-memos" "false" "Rclone-mkdir-failed" "$MEMOS_BACKUP_TOKEN" || true
+    exit 1
+fi
 
 if rclone copy "$TEMP_ARCHIVE_FILE" "$RCLONE_REMOTE:$REMOTE_ROOT/$SERVICE/current/" \
-    --backup-dir "$RCLONE_REMOTE:$REMOTE_ROOT/$SERVICE/archive/$TIMESTAMP/" $RCLONE_OPTS; then
+    --backup-dir "$RCLONE_REMOTE:$REMOTE_ROOT/$SERVICE/archive/$TIMESTAMP/" "${RCLONE_ARGS[@]}"; then
     
     log_info "Backup uploaded successfully!"
-    ping_gatus "maintenance_backup-memos" "true" "" "$MEMOS_BACKUP_TOKEN"
+    ping_gatus "maintenance_backup-memos" "true" "" "$MEMOS_BACKUP_TOKEN" \
+        || log_err "Warning: failed to ping Gatus"
     
-    rclone delete "$RCLONE_REMOTE:$REMOTE_ROOT/$SERVICE/archive" --min-age "${RETENTION_DAYS}d" $RCLONE_OPTS 2>/dev/null
+    rclone delete "$RCLONE_REMOTE:$REMOTE_ROOT/$SERVICE/archive" --min-age "${RETENTION_DAYS}d" "${RCLONE_ARGS[@]}" 2>/dev/null \
+        || log_info "Archive cleanup skipped (archive directory may not exist yet)."
 else
     log_err "rclone upload failed"
-    ping_gatus "maintenance_backup-memos" "false" "Rclone-failed" "$MEMOS_BACKUP_TOKEN"
+    ping_gatus "maintenance_backup-memos" "false" "Rclone-failed" "$MEMOS_BACKUP_TOKEN" || true
     exit 1
 fi
 
