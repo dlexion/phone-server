@@ -33,10 +33,10 @@ QINGPING_GATUS_TOKEN="your_gatus_token_here_if_using_auth" # Optional
 ### 3. Crond Automation
 To run this script automatically (e.g., every 20 minutes), add the following to your crontab (`crontab -e`):
 ```cron
-*/20 * * * * /data/data/com.termux/files/home/phone-server/scripts/qingping/fetch_data.sh >> /data/data/com.termux/files/home/logs/qingping.log 2>&1
+*/20 * * * * /data/data/com.termux/files/home/phone-server/scripts/qingping/fetch_data.sh >> /data/data/com.termux/files/home/server-data/logs/qingping.log 2>&1
 ```
 
 ## 📂 Data Storage
 Following the home server architecture, stateful data is saved outside the git repository:
-- **Token Cache:** `~/data/qingping/token_cache.json`
-- **Public Output:** `~/data/qingping/public/air_data.json` (Targeted for dashboards or a static web server).
+- **Token Cache:** `~/server-data/data/qingping/token_cache.json`
+- **Public Output:** `~/server-data/data/qingping/public/air_data.json` (Targeted for dashboards or a static web server).
