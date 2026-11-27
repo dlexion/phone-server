@@ -1,7 +1,9 @@
 #!/data/data/com.termux/files/usr/bin/sh
 
-log_info() { echo "[INFO] $(date '+%Y-%m-%d %H:%M:%S') - $1"; }
-log_err() { echo "[ERROR] $(date '+%Y-%m-%d %H:%M:%S') - $1" >&2; }
+log_info() { echo "[INFO] $(date '+%Y-%m-%d %H:%M:%S') - $*"; }
+log_ok()   { echo "[OK] $(date '+%Y-%m-%d %H:%M:%S') - $*"; }
+log_warn() { echo "[WARN] $(date '+%Y-%m-%d %H:%M:%S') - $*"; }
+log_err()  { echo "[ERROR] $(date '+%Y-%m-%d %H:%M:%S') - $*" >&2; }
 
 ping_gatus() {
     local endpoint="$1"

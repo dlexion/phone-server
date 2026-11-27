@@ -12,9 +12,9 @@ set -euo pipefail
 SERVICES_DIR="/data/data/com.termux/files/home/phone-server/services"
 PHONE_SVC_LINK="/data/data/com.termux/files/usr/var/service/phone-services"
 
-log_info() { echo "[INFO]  $(date '+%H:%M:%S') $*"; }
-log_ok()   { echo "[OK]    $(date '+%H:%M:%S') $*"; }
-log_warn() { echo "[WARN]  $(date '+%H:%M:%S') $*"; }
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=scripts/utils.sh
+. "$SCRIPT_DIR/utils.sh"
 
 # --- Step 1: Ensure runsvdir for phone-server is running ---
 if pgrep -f "runsvdir ${SERVICES_DIR}" > /dev/null 2>&1; then

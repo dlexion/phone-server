@@ -9,9 +9,9 @@ set -euo pipefail
 
 SERVICES_DIR="/data/data/com.termux/files/home/phone-server/services"
 
-log_info() { echo "[INFO]  $(date '+%H:%M:%S') $*"; }
-log_ok()   { echo "[OK]    $(date '+%H:%M:%S') $*"; }
-log_warn() { echo "[WARN]  $(date '+%H:%M:%S') $*"; }
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=scripts/utils.sh
+. "$SCRIPT_DIR/utils.sh"
 
 force_kill_pid() {
     local pid="$1"
