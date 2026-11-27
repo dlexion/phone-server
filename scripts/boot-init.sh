@@ -1,7 +1,7 @@
 #!/data/data/com.termux/files/usr/bin/bash
 # Boot init script for Pixel 3 XL home server.
 # Source of truth: ~/phone-server/scripts/boot-init.sh
-# Deploy: cp ~/phone-server/scripts/boot-init.sh ~/.termux/boot/00-system-init.sh
+# Deploy: ln -sf ~/phone-server/scripts/boot-init.sh ~/.termux/boot/00-system-init.sh
 #
 # Architecture:
 #   termux:boot -> this script -> runsvdir $PREFIX/var/service
@@ -13,8 +13,8 @@
 
 set -euo pipefail
 
-TERMUX_UID="10236"
-TERMUX_GID="10236"
+TERMUX_UID="$(id -u)"
+TERMUX_GID="$(id -g)"
 MOUNT_POINT="/data/data/com.termux/files/home/server-data"
 
 PHONE_SVC_SRC="/data/data/com.termux/files/home/phone-server/services-meta/phone-services"
@@ -81,8 +81,11 @@ if [[ -n "$DISK_PATH" ]]; then
         echo "[INFO] Mounting disk..."
         su -c "mount -t ext4 -o rw,nosuid,nodev '$DISK_PATH' '$MOUNT_POINT'"
         sleep 1
-        echo "[INFO] Transferring ownership to Termux user..."
-        su -c "chown -R ${TERMUX_UID}:${TERMUX_GID} '$MOUNT_POINT'"
+        CURRENT_OWNER=$(stat -c '%u:%g' "$MOUNT_POINT" 2>/dev/null || true)
+        if [[ "$CURRENT_OWNER" != "${TERMUX_UID}:${TERMUX_GID}" ]]; then
+            echo "[INFO] Transferring ownership to Termux user (${CURRENT_OWNER:-unknown} -> ${TERMUX_UID}:${TERMUX_GID})..."
+            su -c "chown -R ${TERMUX_UID}:${TERMUX_GID} '$MOUNT_POINT'"
+        fi
     fi
 
     echo "[SUCCESS] SSD mounted and ready."
