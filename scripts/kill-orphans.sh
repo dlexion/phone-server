@@ -18,6 +18,11 @@ force_kill_pid() {
     kill -9 "$pid" 2>/dev/null || su -c "kill -9 $pid" 2>/dev/null
 }
 
+pid_alive() {
+    local pid="$1"
+    kill -0 "$pid" 2>/dev/null || [[ -d "/proc/${pid}" ]] || su -c "kill -0 '$pid'" 2>/dev/null
+}
+
 killed_any=false
 
 # --- Step 1: Kill orphans detected via supervise/pid (runsv not yet restarted) ---
@@ -28,11 +33,13 @@ for svc_dir in "${SERVICES_DIR}"/*/; do
     [[ -f "$pid_file" ]] || continue
     svc_pid=$(cat "$pid_file" 2>/dev/null || true)
     [[ -n "$svc_pid" ]] || continue
-    kill -0 "$svc_pid" 2>/dev/null || continue
+    pid_alive "$svc_pid" || continue
 
-    parent_pid=$(awk '/^PPid:/{print $2}' "/proc/${svc_pid}/status" 2>/dev/null || true)
+    parent_pid=$(awk '/^PPid:/{print $2}' "/proc/${svc_pid}/status" 2>/dev/null \
+        || su -c "awk '/^PPid:/{print \$2}' '/proc/${svc_pid}/status'" 2>/dev/null || true)
     [[ -n "$parent_pid" ]] || continue
-    parent_name=$(awk '/^Name:/{print $2}' "/proc/${parent_pid}/status" 2>/dev/null || true)
+    parent_name=$(awk '/^Name:/{print $2}' "/proc/${parent_pid}/status" 2>/dev/null \
+        || su -c "awk '/^Name:/{print \$2}' '/proc/${parent_pid}/status'" 2>/dev/null || true)
 
     if [[ "$parent_name" != "runsv" ]]; then
         log_warn "Orphan (pid): ${svc_name} pid=${svc_pid} parent=${parent_pid}(${parent_name}) — killing"
