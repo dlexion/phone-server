@@ -1,7 +1,7 @@
 #!/data/data/com.termux/files/usr/bin/bash
 set -euo pipefail
 
-REPO_ROOT="$HOME/phone-server"
+REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 TEMPLATE_DIR="$REPO_ROOT/configs/env_templates"
 SECRETS_DIR="$REPO_ROOT/.secrets"
 
@@ -12,11 +12,17 @@ ERRORS=0
 # Function to extract keys from a file
 get_keys() {
     local file="$1"
-    # 1. Ignore full-line comments
-    # 2. Ignore empty lines
-    # 3. Strip 'export ' prefix if present
-    # 4. Extract the key (part before '=')
-    grep -v '^[[:space:]]*#' "$file" | grep -v '^[[:space:]]*$' | sed 's/^[[:space:]]*export[[:space:]]*//' | cut -d= -f1
+    # 1. Ignore full-line comments and empty lines
+    # 2. Strip 'export ' prefix if present
+    # 3. Extract the key (part before '=')
+    awk '
+        /^[[:space:]]*#/ || /^[[:space:]]*$/ { next }
+        {
+            sub(/^[[:space:]]*export[[:space:]]+/, "")
+            sub(/=.*/, "")
+            if ($0 != "") print
+        }
+    ' "$file"
 }
 
 # Iterate over all live .env files to ensure they are documented and match templates
@@ -47,6 +53,17 @@ for env_file in "$SECRETS_DIR"/*.env; do
             ERRORS=$((ERRORS + 1))
         fi
     done
+done
+
+# Ensure every template has a corresponding live env file
+for template_file in "$TEMPLATE_DIR"/*.env.example; do
+    [ -e "$template_file" ] || continue
+
+    env_name=$(basename "${template_file%.example}")
+    if [ ! -f "$SECRETS_DIR/$env_name" ]; then
+        echo "[ERROR] Missing live environment file for template: $SECRETS_DIR/$env_name"
+        ERRORS=$((ERRORS + 1))
+    fi
 done
 
 if [ "$ERRORS" -gt 0 ]; then
