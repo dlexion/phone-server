@@ -102,8 +102,14 @@ fi
 # Remount and verify write access
 su -c "setenforce 0" || true
 mkdir -p "$MOUNT_POINT"
-su -c "mount -t ext4 -o rw,nosuid,nodev '$NEW_DEV' '$MOUNT_POINT'"
-touch "$HEALTH_FILE"
+if ! su -c "mount -t ext4 -o rw,nosuid,nodev '$NEW_DEV' '$MOUNT_POINT'" || ! touch "$HEALTH_FILE"; then
+    log_err "Failed to remount ${NEW_DEV} at ${MOUNT_POINT} or verify write access; app services remain paused."
+    if [[ ! -f "$STATE_FILE" ]]; then
+        touch "$STATE_FILE"
+        send_telegram_notification "🚨 Pixel 3 XL: Failed to remount SSD 'server-data' (${NEW_DEV}). App services remain paused; manual check may be required." || true
+    fi
+    exit 1
+fi
 
 # Restart app services
 sv up "$PHONE_SVC_LINK"
