@@ -17,6 +17,15 @@ endpoints:
     alerts:
       - type: telegram
 
+  - name: caddy
+    group: core
+    url: "http://127.0.0.1:80"
+    interval: 10m
+    conditions:
+      - "[STATUS] < 500"
+    alerts:
+      - type: telegram
+
   - name: "SSL check $SSL_HOST_1"
     group: ssl
     url: "$SSL_URL_1" 
@@ -53,6 +62,8 @@ endpoints:
     interval: 10m
     conditions:
       - "[STATUS] == 200"
+    alerts:
+      - type: telegram
 
   - name: glance
     group: services
@@ -60,6 +71,8 @@ endpoints:
     interval: 10m
     conditions:
       - "[STATUS] == 200"
+    alerts:
+      - type: telegram
 
   - name: memos
     group: services
@@ -67,6 +80,8 @@ endpoints:
     interval: 10m
     conditions:
       - "[STATUS] == 200"
+    alerts:
+      - type: telegram
 
   - name: beszel
     group: services
@@ -74,6 +89,8 @@ endpoints:
     interval: 10m
     conditions:
       - "[STATUS] == 200"
+    alerts:
+      - type: telegram
 
   - name: filebrowser
     group: services
@@ -81,6 +98,8 @@ endpoints:
     interval: 10m
     conditions:
       - "[STATUS] == 200"
+    alerts:
+      - type: telegram
 
   - name: qbittorrent
     group: services
@@ -88,6 +107,8 @@ endpoints:
     interval: 10m
     conditions:
       - "[STATUS] == 200"
+    alerts:
+      - type: telegram
 
   - name: vaultwarden
     group: services
@@ -95,6 +116,17 @@ endpoints:
     interval: 10m
     conditions:
       - "[STATUS] == 200"
+    alerts:
+      - type: telegram
+
+  - name: webdav
+    group: services
+    url: "http://127.0.0.1:8086"
+    interval: 10m
+    conditions:
+      - "[STATUS] == any(200, 401)"
+    alerts:
+      - type: telegram
 
 external-endpoints:
   - name: "backup-memos"
@@ -108,6 +140,14 @@ external-endpoints:
   - name: "backup-system"
     group: "maintenance"
     token: "$SYSTEM_TOKEN"
+    heartbeat:
+      interval: 30h
+    alerts:
+      - type: telegram
+
+  - name: "backup-vaultwarden"
+    group: "maintenance"
+    token: "$VAULTWARDEN_TOKEN"
     heartbeat:
       interval: 30h
     alerts:
