@@ -7,26 +7,32 @@
 set -euo pipefail
 
 SERVICES_DIR="${SERVICES_DIR:-$HOME/phone-server/services}"
+BOOT_ENV="${BOOT_ENV:-$HOME/phone-server/.secrets/boot.env}"
 
+if [[ -f "$BOOT_ENV" ]]; then
+    set -a
+    # shellcheck disable=SC1090
+    . "$BOOT_ENV"
+    set +a
+fi
 if [[ ! -d "$SERVICES_DIR" ]]; then
     echo "Error: Services directory not found at $SERVICES_DIR" >&2
     exit 1
 fi
-
 # Define known primary ports and check types
 declare -A SERVICE_PORTS=(
-    ["adguard"]="3000"
-    ["audiobookshelf"]="13378"
-    ["beszel"]="8090"
+    ["adguard"]="${ADGUARD_PORT:-3000}"
+    ["audiobookshelf"]="${AUDIOBOOKSHELF_PORT:-13378}"
+    ["beszel"]="${BESZEL_PORT:-8090}"
     ["beszel-agent"]="45876"
     ["caddy"]="80"
-    ["filebrowser"]="8085"
-    ["gatus"]="8080"
-    ["glance"]="8081"
-    ["memos"]="5230"
-    ["qbittorrent"]="8087"
-    ["vaultwarden"]="8095"
-    ["webdav"]="8086"
+    ["filebrowser"]="${FILEBROWSER_PORT:-8085}"
+    ["gatus"]="${GATUS_PORT:-8080}"
+    ["glance"]="${GLANCE_PORT:-8081}"
+    ["memos"]="${MEMOS_PORT:-5230}"
+    ["qbittorrent"]="${QBITTORRENT_PORT:-8087}"
+    ["vaultwarden"]="${VAULTWARDEN_PORT:-8095}"
+    ["webdav"]="${WEBDAV_PORT:-8086}"
 )
 
 declare -A SERVICE_TYPES=(
