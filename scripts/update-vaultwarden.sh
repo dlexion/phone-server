@@ -17,10 +17,7 @@ if [ -f "$DATA_DIR/db.sqlite3" ]; then
 fi
 
 echo "[INFO] Stopping vaultwarden service..."
-pkill -9 -x vaultwarden 2>/dev/null || true
-pkill -9 -f "proot.*alpine" 2>/dev/null || true
-sv force-stop ~/phone-server/services/vaultwarden 2>/dev/null || true
-sleep 2
+sv -w 10 stop ~/phone-server/services/vaultwarden
 
 echo "[INFO] Upgrading packages inside Alpine container..."
 proot-distro login alpine --shared-tmp -- sh -c "
