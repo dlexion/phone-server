@@ -4,5 +4,5 @@ set -a
 set +a
 
 exec 2>&1
-exec su -c "SSL_CERT_FILE='${PREFIX:-/data/data/com.termux/files/usr}/etc/tls/cert.pem' $BIN_DIR/AdGuardHome -c $DATA_DIR/AdGuardHome/AdGuardHome.yaml -w $DATA_DIR/AdGuardHome/ --no-check-update"
+exec su -c "SSL_CERT_FILE='${SSL_CERT_FILE:-${PREFIX:-/data/data/com.termux/files/usr}/etc/tls/cert.pem}' $BIN_DIR/AdGuardHome -c $DATA_DIR/AdGuardHome/AdGuardHome.yaml -w $DATA_DIR/AdGuardHome/ --no-check-update"
 
