@@ -57,10 +57,23 @@ while IFS= read -r pid; do
     [[ "$ppid" == "1" ]] || continue
 
     cmdline=$(tr '\0' ' ' < "/proc/${pid}/cmdline" 2>/dev/null || true)
-    # Match known service binaries
+    name=$(awk '/^Name:/{print $2}' "/proc/${pid}/status" 2>/dev/null || true)
+
+    # Kill orphaned runsv processes belonging to phone-server services (never system runsv)
+    if [[ "$name" == "runsv" ]]; then
+        svc_name=$(echo "$cmdline" | awk '{print $2}')
+        if [[ -n "$svc_name" && -d "${SERVICES_DIR}/${svc_name}" ]]; then
+            log_warn "Init-orphan runsv detected: pid=${pid} service=${svc_name} — killing"
+            pkill -9 -P "$pid" 2>/dev/null || true
+            force_kill_pid "$pid" && log_ok "Killed orphan runsv ${svc_name} (${pid})" || true
+            killed_any=true
+        fi
+        continue
+    fi
+
+    # Match known service binaries and service svlogd instances
     case "$cmdline" in
-        *memos*|*qbittorrent*|*"rclone serve webdav"*|*filebrowser*|*beszel*|*AdGuardHome*|*caddy*|*glance*|*gatus*|*vaultwarden*|*audiobookshelf*)
-            name=$(awk '/^Name:/{print $2}' "/proc/${pid}/status" 2>/dev/null || true)
+        *memos*|*qbittorrent*|*"rclone serve webdav"*|*filebrowser*|*beszel*|*AdGuardHome*|*caddy*|*glance*|*gatus*|*vaultwarden*|*audiobookshelf*|*svlogd*server-data/logs/*)
             log_warn "Init-orphan detected: pid=${pid} name=${name} — killing"
             force_kill_pid "$pid" && log_ok "Killed orphan ${name} (${pid})" || true
             killed_any=true

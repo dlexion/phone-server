@@ -88,10 +88,19 @@ if [[ -z "$NEW_DEV" ]]; then
     exit 1
 fi
 
-# Safe non-interactive filesystem check before remounting
-if su -c "[ -x /system/bin/e2fsck ]" 2>/dev/null; then
+# Safe non-interactive filesystem check before remounting (prefer Termux e2fsck for newer ext4 features)
+TERMUX_E2FSCK="/data/data/com.termux/files/usr/bin/e2fsck"
+TERMUX_LIB="/data/data/com.termux/files/usr/lib"
+FSCK_CMD=""
+if [[ -x "$TERMUX_E2FSCK" ]]; then
+    FSCK_CMD="LD_LIBRARY_PATH='${TERMUX_LIB}' '${TERMUX_E2FSCK}'"
+elif su -c "[ -x /system/bin/e2fsck ]" 2>/dev/null; then
+    FSCK_CMD="/system/bin/e2fsck"
+fi
+
+if [[ -n "$FSCK_CMD" ]]; then
     FSCK_RC=0
-    su -c "/system/bin/e2fsck -p '$NEW_DEV'" || FSCK_RC=$?
+    su -c "${FSCK_CMD} -p '${NEW_DEV}'" || FSCK_RC=$?
     if (( FSCK_RC > 2 )); then
         log_err "e2fsck returned ${FSCK_RC} for ${NEW_DEV}; attempting mount anyway."
     else
